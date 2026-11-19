@@ -4,6 +4,40 @@ local LocalPlayer = Players.LocalPlayer
 local REQUIRED_KEY = "FREE_9999"
 local GET_KEY_URL = "https://direct-link.net/10819646/q8WJDSzldou6"
 
+local function copyToClipboardSafe(textToCopy)
+	local payload = tostring(textToCopy)
+	local envTable = (type(getgenv) == "function" and getgenv()) or _G
+	local fenvTable = (type(getfenv) == "function" and getfenv(0)) or nil
+
+	local candidates = {
+		setclipboard,
+		toclipboard,
+		set_clipboard,
+		writeclipboard,
+		copy,
+		envTable and envTable.setclipboard,
+		envTable and envTable.toclipboard,
+		envTable and envTable.set_clipboard,
+		envTable and envTable.writeclipboard,
+		envTable and envTable.copy,
+		fenvTable and fenvTable.setclipboard,
+		fenvTable and fenvTable.toclipboard,
+		(syn and syn.write_clipboard),
+		(Clipboard and Clipboard.set)
+	}
+
+	for _, fn in ipairs(candidates) do
+		if type(fn) == "function" then
+			local ok = pcall(fn, payload)
+			if ok then
+				return true
+			end
+		end
+	end
+
+	return false
+end
+
 local function loadMainHub()
 	local Services = {
 		Players = game:GetService("Players"),
@@ -82,556 +116,6 @@ local function loadMainHub()
 	local SKY_LIMIT_Y = math.huge
 	local VOID_LIMIT_Y = math.huge
 
-	local LanguageOptions = {
-		"Indonesia",
-		"English (Usa)",
-		"English (Australian)",
-		"English",
-		"Germany",
-		"Russia",
-		"france",
-		"Portugal",
-		"japan",
-		"China",
-		"Taiwan",
-		"Malaysia"
-	}
-
-	local Translations = {
-		["Indonesia"] = {
-			FarmTab = "🪙 Farm & Visual",
-			CombatTab = "🎯 Combat & Aimbot",
-			EmotesTab = "🎭 Emotes (FE)",
-			LanguageTab = "🌐 Bahasa",
-			ToolsTab = "🛡️ Troll & Keamanan",
-			AutoCoinsV1Title = "🪙 Auto Coins V1 (Maks 40)",
-			AutoCoinsV1Desc = "Berhenti otomatis & kembali ke posisi awal saat mencapai 40 koin",
-			AutoCoinsV2Title = "💰 Auto Coins V2",
-			AutoCoinsV2Desc = "Mengumpulkan koin dengan Safe Spot",
-			MethodV1Title = "🍬 Metode V1",
-			ModeV1Title = "👻 Mode V1",
-			RoleEspTitle = "👁️ ESP Peran",
-			RoleEspDesc = "Menampilkan Murderer, Sheriff, dan Innocent",
-			GunDropEspTitle = "🔫 ESP Gun Drop",
-			GunDropEspDesc = "Melacak posisi Gun Drop & label GUN DROP IS HERE",
-			AutoTpGunTitle = "⚡ Auto Teleport Gun Drop (Jeda 1,1 Detik)",
-			AutoTpGunDesc = "Otomatis mengambil gun yang jatuh lalu kembali",
-			SilentAimTitle = "🎯 Silent Aim (Lintas Ruangan ke Badan Murderer)",
-			SilentAimDesc = "Menampilkan tombol tembak Sheriff & mengarah ke badan Murderer",
-			ShiftLockTitle = "🔒 Shift Lock Aim & Kunci Kamera",
-			ShiftLockDesc = "Mengunci arah kamera ke HRP Murderer",
-			EmoteSelectTitle = "🎭 Pilih Emote",
-			EmoteLoopTitle = "🔁 Ulangi Emote",
-			EmoteLoopDesc = "Memutar emote berulang hingga dihentikan",
-			PlayEmoteBtn = "▶️ Mainkan Emote (FE)",
-			StopEmoteBtn = "⏹️ Hentikan Emote",
-			SelectLangTitle = "🌐 Pilih Bahasa",
-			ApplyLangBtn = "✅ Terapkan Bahasa",
-			FlingSpinTitle = "💥 Fling Spin (Tegak ~1,9 Studs di Belakang)",
-			FlingSpinDesc = "Tetap tegak lurus, berputar cepat & mengikuti ~1,9 studs di belakang target",
-			AutoFlingSheriffTitle = "🔫 Auto Fling Sheriff",
-			AutoFlingSheriffDesc = "Tetap tegak lurus, berputar cepat & mengikuti ~1,9 studs di belakang Sheriff",
-			AutoFlingMurderTitle = "🔪 Auto Fling Murderer",
-			AutoFlingMurderDesc = "Tetap tegak lurus, berputar cepat & mengikuti ~1,9 studs di belakang Murderer",
-			AcBypassTitle = "🛡️ Anti-Cheat Bypasser",
-			AcBypassDesc = "Memblokir kick/ban lokal, remote anti-cheat umum, & kecepatan tidak wajar",
-			AntiFlingTitle = "🛡️ Anti Fling",
-			AntiSpinTitle = "🌀 Anti Spin",
-			CopyCFrameBtn = "📋 Salin CFrame Karakter",
-			CloseScriptBtn = "❌ Tutup & Hentikan Script",
-			ShootBtnText = "🔫 TEMBAK MURDER",
-			LangAppliedMsg = "Bahasa diubah menjadi: "
-		},
-		["Malaysia"] = {
-			FarmTab = "🪙 Farm & Visual",
-			CombatTab = "🎯 Combat & Aimbot",
-			EmotesTab = "🎭 Emotes (FE)",
-			LanguageTab = "🌐 Bahasa",
-			ToolsTab = "🛡️ Troll & Keselamatan",
-			AutoCoinsV1Title = "🪙 Auto Coins V1 (Maks 40)",
-			AutoCoinsV1Desc = "Berhenti automatik & kembali ke posisi asal apabila mencapai 40 syiling",
-			AutoCoinsV2Title = "💰 Auto Coins V2",
-			AutoCoinsV2Desc = "Mengumpul syiling menggunakan Safe Spot",
-			MethodV1Title = "🍬 Kaedah V1",
-			ModeV1Title = "👻 Mod V1",
-			RoleEspTitle = "👁️ ESP Peranan",
-			RoleEspDesc = "Menunjukkan Murderer, Sheriff, dan Innocent",
-			GunDropEspTitle = "🔫 ESP Gun Drop",
-			GunDropEspDesc = "Mengesan kedudukan Gun Drop & label GUN DROP IS HERE",
-			AutoTpGunTitle = "⚡ Auto Teleport Gun Drop (Jeda 1.1 Saat)",
-			AutoTpGunDesc = "Mengambil senjata yang jatuh secara automatik lalu kembali",
-			SilentAimTitle = "🎯 Silent Aim (Lintas Bilik ke Badan Murderer)",
-			SilentAimDesc = "Memaparkan butang tembak Sheriff & menghala ke badan Murderer",
-			ShiftLockTitle = "🔒 Shift Lock Aim & Kunci Kamera",
-			ShiftLockDesc = "Mengunci kamera ke arah HRP Murderer",
-			EmoteSelectTitle = "🎭 Pilih Emote",
-			EmoteLoopTitle = "🔁 Ulangi Emote",
-			EmoteLoopDesc = "Mengulang emote secara berterusan sehingga dihentikan",
-			PlayEmoteBtn = "▶️ Mainkan Emote (FE)",
-			StopEmoteBtn = "⏹️ Hentikan Emote",
-			SelectLangTitle = "🌐 Pilih Bahasa",
-			ApplyLangBtn = "✅ Gunakan Bahasa",
-			FlingSpinTitle = "💥 Fling Spin (Tegak ~1.9 Studs di Belakang)",
-			FlingSpinDesc = "Kekal tegak lurus, berputar laju & ikut ~1.9 studs di belakang sasaran",
-			AutoFlingSheriffTitle = "🔫 Auto Fling Sheriff",
-			AutoFlingSheriffDesc = "Kekal tegak lurus, berputar laju & ikut ~1.9 studs di belakang Sheriff",
-			AutoFlingMurderTitle = "🔪 Auto Fling Murderer",
-			AutoFlingMurderDesc = "Kekal tegak lurus, berputar laju & ikut ~1.9 studs di belakang Murderer",
-			AcBypassTitle = "🛡️ Anti-Cheat Bypasser",
-			AcBypassDesc = "Menyekat kick/ban setempat, remote anti-cheat biasa, & halaju luar biasa",
-			AntiFlingTitle = "🛡️ Anti Fling",
-			AntiSpinTitle = "🌀 Anti Spin",
-			CopyCFrameBtn = "📋 Salin CFrame Aksara",
-			CloseScriptBtn = "❌ Tutup & Hentikan Skrip",
-			ShootBtnText = "🔫 TEMBAK MURDER",
-			LangAppliedMsg = "Bahasa ditukar kepada: "
-		},
-		["English (Usa)"] = {
-			FarmTab = "🪙 Farm & Visual",
-			CombatTab = "🎯 Combat & Aimbot",
-			EmotesTab = "🎭 Emotes (FE)",
-			LanguageTab = "🌐 Language",
-			ToolsTab = "🛡️ Troll & Security",
-			AutoCoinsV1Title = "🪙 Auto Coins V1 (Max 40)",
-			AutoCoinsV1Desc = "Auto-stop & return to start spot at 40 coins",
-			AutoCoinsV2Title = "💰 Auto Coins V2",
-			AutoCoinsV2Desc = "Collect coins using Safe Spot",
-			MethodV1Title = "🍬 Method V1",
-			ModeV1Title = "👻 Mode V1",
-			RoleEspTitle = "👁️ Role ESP",
-			RoleEspDesc = "Show Murderer, Sheriff, and Innocent",
-			GunDropEspTitle = "🔫 ESP Gun Drop",
-			GunDropEspDesc = "Track Gun Drop position & GUN DROP IS HERE tag",
-			AutoTpGunTitle = "⚡ Auto Teleport Gun Drop (1.1s Delay)",
-			AutoTpGunDesc = "Automatically grab dropped gun then return",
-			SilentAimTitle = "🎯 Silent Aim (Cross-Room to Murderer Body)",
-			SilentAimDesc = "Show Sheriff shoot button & aim at Murderer body",
-			ShiftLockTitle = "🔒 Shift Lock Aim & Camera Lock",
-			ShiftLockDesc = "Lock camera toward Murderer HRP",
-			EmoteSelectTitle = "🎭 Select Emote",
-			EmoteLoopTitle = "🔁 Loop Emote",
-			EmoteLoopDesc = "Repeat emote continuously until stopped",
-			PlayEmoteBtn = "▶️ Play Emote (FE)",
-			StopEmoteBtn = "⏹️ Stop Emote",
-			SelectLangTitle = "🌐 Select Language",
-			ApplyLangBtn = "✅ Apply Language",
-			FlingSpinTitle = "💥 Fling Spin (Upright ~1.9 Studs Behind)",
-			FlingSpinDesc = "Stay upright, spin fast & follow ~1.9 studs behind target",
-			AutoFlingSheriffTitle = "🔫 Auto Fling Sheriff",
-			AutoFlingSheriffDesc = "Stay upright, spin fast & follow ~1.9 studs behind Sheriff",
-			AutoFlingMurderTitle = "🔪 Auto Fling Murderer",
-			AutoFlingMurderDesc = "Stay upright, spin fast & follow ~1.9 studs behind Murderer",
-			AcBypassTitle = "🛡️ Anti-Cheat Bypasser",
-			AcBypassDesc = "Block local kick/ban, common anti-cheat remotes, & abnormal velocity",
-			AntiFlingTitle = "🛡️ Anti Fling",
-			AntiSpinTitle = "🌀 Anti Spin",
-			CopyCFrameBtn = "📋 Copy Character CFrame",
-			CloseScriptBtn = "❌ Close & Stop Script",
-			ShootBtnText = "🔫 SHOOT MURDER",
-			LangAppliedMsg = "Language set to: "
-		},
-		["English (Australian)"] = {
-			FarmTab = "🪙 Farm & Visual",
-			CombatTab = "🎯 Combat & Aimbot",
-			EmotesTab = "🎭 Emotes (FE)",
-			LanguageTab = "🌐 Language",
-			ToolsTab = "🛡️ Troll & Security",
-			AutoCoinsV1Title = "🪙 Auto Coins V1 (Max 40)",
-			AutoCoinsV1Desc = "Auto-stop & head back to start spot at 40 coins",
-			AutoCoinsV2Title = "💰 Auto Coins V2",
-			AutoCoinsV2Desc = "Collect coins using Safe Spot",
-			MethodV1Title = "🍬 Method V1",
-			ModeV1Title = "👻 Mode V1",
-			RoleEspTitle = "👁️ Role ESP",
-			RoleEspDesc = "Spot Murderer, Sheriff, and Innocent",
-			GunDropEspTitle = "🔫 ESP Gun Drop",
-			GunDropEspDesc = "Track Gun Drop spot & GUN DROP IS HERE tag",
-			AutoTpGunTitle = "⚡ Auto Teleport Gun Drop (1.1s Delay)",
-			AutoTpGunDesc = "Auto-grab dropped gun then head back",
-			SilentAimTitle = "🎯 Silent Aim (Cross-Room to Murderer Body)",
-			SilentAimDesc = "Show Sheriff shoot button & aim at Murderer body",
-			ShiftLockTitle = "🔒 Shift Lock Aim & Camera Lock",
-			ShiftLockDesc = "Lock camera onto Murderer HRP",
-			EmoteSelectTitle = "🎭 Select Emote",
-			EmoteLoopTitle = "🔁 Loop Emote",
-			EmoteLoopDesc = "Loop emote until stopped",
-			PlayEmoteBtn = "▶️ Play Emote (FE)",
-			StopEmoteBtn = "⏹️ Stop Emote",
-			SelectLangTitle = "🌐 Select Language",
-			ApplyLangBtn = "✅ Apply Language",
-			FlingSpinTitle = "💥 Fling Spin (Upright ~1.9 Studs Behind)",
-			FlingSpinDesc = "Stay upright, spin fast & follow ~1.9 studs behind target",
-			AutoFlingSheriffTitle = "🔫 Auto Fling Sheriff",
-			AutoFlingSheriffDesc = "Stay upright, spin fast & follow ~1.9 studs behind Sheriff",
-			AutoFlingMurderTitle = "🔪 Auto Fling Murderer",
-			AutoFlingMurderDesc = "Stay upright, spin fast & follow ~1.9 studs behind Murderer",
-			AcBypassTitle = "🛡️ Anti-Cheat Bypasser",
-			AcBypassDesc = "Block local kick/ban, common anti-cheat remotes, & dodgy velocity",
-			AntiFlingTitle = "🛡️ Anti Fling",
-			AntiSpinTitle = "🌀 Anti Spin",
-			CopyCFrameBtn = "📋 Copy Character CFrame",
-			CloseScriptBtn = "❌ Close & Stop Script",
-			ShootBtnText = "🔫 SHOOT MURDER",
-			LangAppliedMsg = "Language set to: "
-		},
-		["English"] = {
-			FarmTab = "🪙 Farm & Visual",
-			CombatTab = "🎯 Combat & Aimbot",
-			EmotesTab = "🎭 Emotes (FE)",
-			LanguageTab = "🌐 Language",
-			ToolsTab = "🛡️ Troll & Security",
-			AutoCoinsV1Title = "🪙 Auto Coins V1 (Max 40)",
-			AutoCoinsV1Desc = "Auto-stop & return to start position at 40 coins",
-			AutoCoinsV2Title = "💰 Auto Coins V2",
-			AutoCoinsV2Desc = "Collect coins using Safe Spot",
-			MethodV1Title = "🍬 Method V1",
-			ModeV1Title = "👻 Mode V1",
-			RoleEspTitle = "👁️ Role ESP",
-			RoleEspDesc = "Highlight Murderer, Sheriff, and Innocent",
-			GunDropEspTitle = "🔫 ESP Gun Drop",
-			GunDropEspDesc = "Track Gun Drop position & GUN DROP IS HERE tag",
-			AutoTpGunTitle = "⚡ Auto Teleport Gun Drop (1.1s Delay)",
-			AutoTpGunDesc = "Automatically pick up dropped gun then return",
-			SilentAimTitle = "🎯 Silent Aim (Cross-Room to Murderer Body)",
-			SilentAimDesc = "Show Sheriff shoot button & aim at Murderer body",
-			ShiftLockTitle = "🔒 Shift Lock Aim & Camera Lock",
-			ShiftLockDesc = "Lock camera toward Murderer HRP",
-			EmoteSelectTitle = "🎭 Select Emote",
-			EmoteLoopTitle = "🔁 Loop Emote",
-			EmoteLoopDesc = "Loop emote continuously until stopped",
-			PlayEmoteBtn = "▶️ Play Emote (FE)",
-			StopEmoteBtn = "⏹️ Stop Emote",
-			SelectLangTitle = "🌐 Select Language",
-			ApplyLangBtn = "✅ Apply Language",
-			FlingSpinTitle = "💥 Fling Spin (Upright ~1.9 Studs Behind)",
-			FlingSpinDesc = "Stay upright, spin fast & follow ~1.9 studs behind target",
-			AutoFlingSheriffTitle = "🔫 Auto Fling Sheriff",
-			AutoFlingSheriffDesc = "Stay upright, spin fast & follow ~1.9 studs behind Sheriff",
-			AutoFlingMurderTitle = "🔪 Auto Fling Murderer",
-			AutoFlingMurderDesc = "Stay upright, spin fast & follow ~1.9 studs behind Murderer",
-			AcBypassTitle = "🛡️ Anti-Cheat Bypasser",
-			AcBypassDesc = "Block local kick/ban, common anti-cheat remotes, & abnormal velocity",
-			AntiFlingTitle = "🛡️ Anti Fling",
-			AntiSpinTitle = "🌀 Anti Spin",
-			CopyCFrameBtn = "📋 Copy Character CFrame",
-			CloseScriptBtn = "❌ Close & Stop Script",
-			ShootBtnText = "🔫 SHOOT MURDER",
-			LangAppliedMsg = "Language changed to: "
-		},
-		["Germany"] = {
-			FarmTab = "🪙 Farm & Visual",
-			CombatTab = "🎯 Kampf & Aimbot",
-			EmotesTab = "🎭 Emotes (FE)",
-			LanguageTab = "🌐 Sprache",
-			ToolsTab = "🛡️ Troll & Sicherheit",
-			AutoCoinsV1Title = "🪙 Auto Coins V1 (Max. 40)",
-			AutoCoinsV1Desc = "Automatischer Stopp & Rückkehr zum Start bei 40 Coins",
-			AutoCoinsV2Title = "💰 Auto Coins V2",
-			AutoCoinsV2Desc = "Coins mit Safe Spot sammeln",
-			MethodV1Title = "🍬 Methode V1",
-			ModeV1Title = "👻 Modus V1",
-			RoleEspTitle = "👁️ Rollen-ESP",
-			RoleEspDesc = "Zeigt Murderer, Sheriff und Innocent",
-			GunDropEspTitle = "🔫 ESP Gun Drop",
-			GunDropEspDesc = "Verfolgt Gun Drop & GUN DROP IS HERE Label",
-			AutoTpGunTitle = "⚡ Auto Teleport Gun Drop (1,1s Pause)",
-			AutoTpGunDesc = "Hebt fallengelassene Waffe auf & kehrt zurück",
-			SilentAimTitle = "🎯 Silent Aim (Raumübergreifend auf Murderer)",
-			SilentAimDesc = "Zeigt Sheriff-Schussbutton & zielt auf den Murderer",
-			ShiftLockTitle = "🔒 Shift Lock Aim & Kamerasperre",
-			ShiftLockDesc = "Sperrt die Kamera auf den Murderer-HRP",
-			EmoteSelectTitle = "🎭 Emote Auswählen",
-			EmoteLoopTitle = "🔁 Emote Wiederholen",
-			EmoteLoopDesc = "Emote bis zum Stoppen wiederholen",
-			PlayEmoteBtn = "▶️ Emote Abspielen (FE)",
-			StopEmoteBtn = "⏹️ Emote Stoppen",
-			SelectLangTitle = "🌐 Sprache Auswählen",
-			ApplyLangBtn = "✅ Sprache Anwenden",
-			FlingSpinTitle = "💥 Fling Spin (Aufrecht ~1,9 Studs Dahinter)",
-			FlingSpinDesc = "Bleibt aufrecht, dreht schnell & folgt ~1,9 Studs hinter dem Ziel",
-			AutoFlingSheriffTitle = "🔫 Auto Fling Sheriff",
-			AutoFlingSheriffDesc = "Bleibt aufrecht, dreht schnell & folgt ~1,9 Studs hinter dem Sheriff",
-			AutoFlingMurderTitle = "🔪 Auto Fling Murderer",
-			AutoFlingMurderDesc = "Bleibt aufrecht, dreht schnell & folgt ~1,9 Studs hinter dem Murderer",
-			AcBypassTitle = "🛡️ Anti-Cheat Bypasser",
-			AcBypassDesc = "Blockiert lokalen Kick/Ban, Anti-Cheat-Remotes & anomale Geschwindigkeit",
-			AntiFlingTitle = "🛡️ Anti Fling",
-			AntiSpinTitle = "🌀 Anti Spin",
-			CopyCFrameBtn = "📋 Charakter-CFrame Kopieren",
-			CloseScriptBtn = "❌ Skript Schließen & Stoppen",
-			ShootBtnText = "🔫 MURDER TREFFEN",
-			LangAppliedMsg = "Sprache geändert zu: "
-		},
-		["Russia"] = {
-			FarmTab = "🪙 Фарм и визуал",
-			CombatTab = "🎯 Бой и аимбот",
-			EmotesTab = "🎭 Эмоции (FE)",
-			LanguageTab = "🌐 Язык",
-			ToolsTab = "🛡️ Тролль и защита",
-			AutoCoinsV1Title = "🪙 Автомонеты V1 (Макс. 40)",
-			AutoCoinsV1Desc = "Автостоп и возврат на старт при 40 монетах",
-			AutoCoinsV2Title = "💰 Автомонеты V2",
-			AutoCoinsV2Desc = "Сбор монет через Safe Spot",
-			MethodV1Title = "🍬 Метод V1",
-			ModeV1Title = "👻 Режим V1",
-			RoleEspTitle = "👁️ ESP ролей",
-			RoleEspDesc = "Показывает Murderer, Sheriff и Innocent",
-			GunDropEspTitle = "🔫 ESP выпавшего оружия",
-			GunDropEspDesc = "Отслеживает выпавшее оружие и метку GUN DROP IS HERE",
-			AutoTpGunTitle = "⚡ Автотелепорт к оружию (Пауза 1,1 с)",
-			AutoTpGunDesc = "Автоматически подбирает оружие и возвращает назад",
-			SilentAimTitle = "🎯 Silent Aim (Сквозь стены в тело Murderer)",
-			SilentAimDesc = "Показывает кнопку выстрела Sheriff и целится в Murderer",
-			ShiftLockTitle = "🔒 Shift Lock Aim и фиксация камеры",
-			ShiftLockDesc = "Направляет камеру на HRP Murderer",
-			EmoteSelectTitle = "🎭 Выбор эмоции",
-			EmoteLoopTitle = "🔁 Зациклить эмоцию",
-			EmoteLoopDesc = "Повторять эмоцию до остановки",
-			PlayEmoteBtn = "▶️ Запустить эмоцию (FE)",
-			StopEmoteBtn = "⏹️ Остановить эмоцию",
-			SelectLangTitle = "🌐 Выбор языка",
-			ApplyLangBtn = "✅ Применить язык",
-			FlingSpinTitle = "💥 Fling Spin (Ровно ~1.9 studs сзади)",
-			FlingSpinDesc = "Держит вертикально, быстро крутит и следует ~1.9 studs позади цели",
-			AutoFlingSheriffTitle = "🔫 Авто-флинг Sheriff",
-			AutoFlingSheriffDesc = "Держит вертикально, быстро крутит и следует ~1.9 studs позади Sheriff",
-			AutoFlingMurderTitle = "🔪 Авто-флинг Murderer",
-			AutoFlingMurderDesc = "Держит вертикально, быстро крутит и следует ~1.9 studs позади Murderer",
-			AcBypassTitle = "🛡️ Обход античита",
-			AcBypassDesc = "Блокирует локальный кик/бан, ремонты античита и скачки скорости",
-			AntiFlingTitle = "🛡️ Анти-флинг",
-			AntiSpinTitle = "🌀 Анти-спин",
-			CopyCFrameBtn = "📋 Копировать CFrame",
-			CloseScriptBtn = "❌ Закрыть и остановить скрипт",
-			ShootBtnText = "🔫 ВЫСТРЕЛ В MURDER",
-			LangAppliedMsg = "Язык изменён на: "
-		},
-		["france"] = {
-			FarmTab = "🪙 Farm & Visuel",
-			CombatTab = "🎯 Combat & Aimbot",
-			EmotesTab = "🎭 Emotes (FE)",
-			LanguageTab = "🌐 Langue",
-			ToolsTab = "🛡️ Troll & Sécurité",
-			AutoCoinsV1Title = "🪙 Auto Coins V1 (Max 40)",
-			AutoCoinsV1Desc = "Arrêt auto & retour au départ à 40 coins",
-			AutoCoinsV2Title = "💰 Auto Coins V2",
-			AutoCoinsV2Desc = "Récolter les coins avec Safe Spot",
-			MethodV1Title = "🍬 Méthode V1",
-			ModeV1Title = "👻 Mode V1",
-			RoleEspTitle = "👁️ ESP Rôles",
-			RoleEspDesc = "Affiche Murderer, Sheriff et Innocent",
-			GunDropEspTitle = "🔫 ESP Gun Drop",
-			GunDropEspDesc = "Suit la position de l'arme & le tag GUN DROP IS HERE",
-			AutoTpGunTitle = "⚡ Téléportation Auto Arme (Pause 1,1s)",
-			AutoTpGunDesc = "Ramasse automatiquement l'arme tombée puis revient",
-			SilentAimTitle = "🎯 Silent Aim (À travers les pièces sur Murderer)",
-			SilentAimDesc = "Affiche le bouton de tir Sheriff & vise le corps du Murderer",
-			ShiftLockTitle = "🔒 Shift Lock Aim & Verrouillage Caméra",
-			ShiftLockDesc = "Verrouille la caméra vers le HRP du Murderer",
-			EmoteSelectTitle = "🎭 Choisir une Emote",
-			EmoteLoopTitle = "🔁 Boucler l'Emote",
-			EmoteLoopDesc = "Répète l'emote en boucle jusqu'à l'arrêt",
-			PlayEmoteBtn = "▶️ Lancer l'Emote (FE)",
-			StopEmoteBtn = "⏹️ Arrêter l'Emote",
-			SelectLangTitle = "🌐 Choisir la Langue",
-			ApplyLangBtn = "✅ Appliquer la Langue",
-			FlingSpinTitle = "💥 Fling Spin (Droit ~1,9 Studs Derrière)",
-			FlingSpinDesc = "Reste droit, tourne vite & suit à ~1,9 studs derrière la cible",
-			AutoFlingSheriffTitle = "🔫 Auto Fling Sheriff",
-			AutoFlingSheriffDesc = "Reste droit, tourne vite & suit à ~1,9 studs derrière le Sheriff",
-			AutoFlingMurderTitle = "🔪 Auto Fling Murderer",
-			AutoFlingMurderDesc = "Reste droit, tourne vite & suit à ~1,9 studs derrière le Murderer",
-			AcBypassTitle = "🛡️ Anti-Cheat Bypasser",
-			AcBypassDesc = "Bloque kick/ban local, remotes anti-cheat courants & vitesse anormale",
-			AntiFlingTitle = "🛡️ Anti Fling",
-			AntiSpinTitle = "🌀 Anti Spin",
-			CopyCFrameBtn = "📋 Copier le CFrame",
-			CloseScriptBtn = "❌ Fermer & Arrêter le Script",
-			ShootBtnText = "🔫 TIRER MURDER",
-			LangAppliedMsg = "Langue changée en : "
-		},
-		["Portugal"] = {
-			FarmTab = "🪙 Farm & Visual",
-			CombatTab = "🎯 Combate & Aimbot",
-			EmotesTab = "🎭 Emotes (FE)",
-			LanguageTab = "🌐 Idioma",
-			ToolsTab = "🛡️ Troll & Segurança",
-			AutoCoinsV1Title = "🪙 Auto Coins V1 (Máx. 40)",
-			AutoCoinsV1Desc = "Parar auto & voltar ao início com 40 moedas",
-			AutoCoinsV2Title = "💰 Auto Coins V2",
-			AutoCoinsV2Desc = "Coletar moedas usando Safe Spot",
-			MethodV1Title = "🍬 Método V1",
-			ModeV1Title = "👻 Modo V1",
-			RoleEspTitle = "👁️ ESP de Funções",
-			RoleEspDesc = "Mostrar Murderer, Sheriff e Innocent",
-			GunDropEspTitle = "🔫 ESP Gun Drop",
-			GunDropEspDesc = "Rastrear posição da arma & tag GUN DROP IS HERE",
-			AutoTpGunTitle = "⚡ Teleporte Auto Gun Drop (Pausa 1,1s)",
-			AutoTpGunDesc = "Pega a arma caída automaticamente e volta",
-			SilentAimTitle = "🎯 Silent Aim (Entre Salas no Corpo do Murderer)",
-			SilentAimDesc = "Exibe botão de tiro do Sheriff & mira no corpo do Murderer",
-			ShiftLockTitle = "🔒 Shift Lock Aim & Trava de Câmera",
-			ShiftLockDesc = "Trava a câmera no HRP do Murderer",
-			EmoteSelectTitle = "🎭 Selecionar Emote",
-			EmoteLoopTitle = "🔁 Repetir Emote",
-			EmoteLoopDesc = "Repetir emote continuamente até parar",
-			PlayEmoteBtn = "▶️ Tocar Emote (FE)",
-			StopEmoteBtn = "⏹️ Parar Emote",
-			SelectLangTitle = "🌐 Selecionar Idioma",
-			ApplyLangBtn = "✅ Aplicar Idioma",
-			FlingSpinTitle = "💥 Fling Spin (Reto ~1,9 Studs Atrás)",
-			FlingSpinDesc = "Fica reto, gira rápido & segue ~1,9 studs atrás do alvo",
-			AutoFlingSheriffTitle = "🔫 Auto Fling Sheriff",
-			AutoFlingSheriffDesc = "Fica reto, gira rápido & segue ~1,9 studs atrás do Sheriff",
-			AutoFlingMurderTitle = "🔪 Auto Fling Murderer",
-			AutoFlingMurderDesc = "Fica reto, gira rápido & segue ~1,9 studs atrás do Murderer",
-			AcBypassTitle = "🛡️ Anti-Cheat Bypasser",
-			AcBypassDesc = "Bloqueia kick/ban local, remotes anti-cheat comuns & velocidade anômala",
-			AntiFlingTitle = "🛡️ Anti Fling",
-			AntiSpinTitle = "🌀 Anti Spin",
-			CopyCFrameBtn = "📋 Copiar CFrame",
-			CloseScriptBtn = "❌ Fechar & Parar Script",
-			ShootBtnText = "🔫 ATIRAR MURDER",
-			LangAppliedMsg = "Idioma alterado para: "
-		},
-		["japan"] = {
-			FarmTab = "🪙 ファーム＆ビジュアル",
-			CombatTab = "🎯 コンバット＆エイム",
-			EmotesTab = "🎭 エモート (FE)",
-			LanguageTab = "🌐 言語",
-			ToolsTab = "🛡️ トロール＆セキュリティ",
-			AutoCoinsV1Title = "🪙 オートコイン V1 (最大40)",
-			AutoCoinsV1Desc = "40コインで自動停止＆開始位置へ戻る",
-			AutoCoinsV2Title = "💰 オートコイン V2",
-			AutoCoinsV2Desc = "Safe Spotを使ってコインを収集",
-			MethodV1Title = "🍬 方法 V1",
-			ModeV1Title = "👻 モード V1",
-			RoleEspTitle = "👁️ ロール ESP",
-			RoleEspDesc = "Murderer・Sheriff・Innocentを表示",
-			GunDropEspTitle = "🔫 ガンロップ ESP",
-			GunDropEspDesc = "ドロップ銃の位置とGUN DROP IS HERE表示",
-			AutoTpGunTitle = "⚡ 自動テレポート銃回収 (1.1秒待機)",
-			AutoTpGunDesc = "落ちた銃を自動回収して元の場所へ戻る",
-			SilentAimTitle = "🎯 サイレントエイム (部屋越しにMurdererの体へ)",
-			SilentAimDesc = "Sheriff発射ボタンを表示しMurdererの体へエイム",
-			ShiftLockTitle = "🔒 シフトロックエイム＆カメラ固定",
-			ShiftLockDesc = "カメラをMurdererのHRPに向ける",
-			EmoteSelectTitle = "🎭 エモート選択",
-			EmoteLoopTitle = "🔁 エモートループ",
-			EmoteLoopDesc = "停止するまでエモートを繰り返す",
-			PlayEmoteBtn = "▶️ エモート再生 (FE)",
-			StopEmoteBtn = "⏹️ エモート停止",
-			SelectLangTitle = "🌐 言語を選択",
-			ApplyLangBtn = "✅ 言語を適用",
-			FlingSpinTitle = "💥 フリングスピン (直立・後方約1.9 studs)",
-			FlingSpinDesc = "直立のまま高速回転しターゲットの約1.9 studs後ろを追従",
-			AutoFlingSheriffTitle = "🔫 自動フリング Sheriff",
-			AutoFlingSheriffDesc = "直立のまま高速回転しSheriffの約1.9 studs後ろを追従",
-			AutoFlingMurderTitle = "🔪 自動フリング Murderer",
-			AutoFlingMurderDesc = "直立のまま高速回転しMurdererの約1.9 studs後ろを追従",
-			AcBypassTitle = "🛡️ アンチチートバイパス",
-			AcBypassDesc = "ローカルKick/Ban・一般的なACリモート・異常速度をブロック",
-			AntiFlingTitle = "🛡️ アンチフリング",
-			AntiSpinTitle = "🌀 アンチスピン",
-			CopyCFrameBtn = "📋 キャラのCFrameをコピー",
-			CloseScriptBtn = "❌ スクリプトを終了",
-			ShootBtnText = "🔫 MURDERを撃つ",
-			LangAppliedMsg = "言語を変更しました: "
-		},
-		["China"] = {
-			FarmTab = "🪙 刷币与视觉",
-			CombatTab = "🎯 战斗与自瞄",
-			EmotesTab = "🎭 动作 (FE)",
-			LanguageTab = "🌐 语言",
-			ToolsTab = "🛡️ 整蛊与安全",
-			AutoCoinsV1Title = "🪙 自动刷币 V1 (上限40)",
-			AutoCoinsV1Desc = "达到40硬币后自动停止并返回起点",
-			AutoCoinsV2Title = "💰 自动刷币 V2",
-			AutoCoinsV2Desc = "结合 Safe Spot 自动收集硬币",
-			MethodV1Title = "🍬 方式 V1",
-			ModeV1Title = "👻 模式 V1",
-			RoleEspTitle = "👁️ 身份透视 ESP",
-			RoleEspDesc = "显示 Murderer、Sheriff 与 Innocent",
-			GunDropEspTitle = "🔫 掉落枪械 ESP",
-			GunDropEspDesc = "追踪掉落枪械位置与 GUN DROP IS HERE 标签",
-			AutoTpGunTitle = "⚡ 自动传送捡枪 (间隔1.1秒)",
-			AutoTpGunDesc = "自动传送拾取掉落枪械后返回",
-			SilentAimTitle = "🎯 静默自瞄 (跨房间瞄准 Murderer 身体)",
-			SilentAimDesc = "显示 Sheriff 开枪按钮并将瞄准投影至 Murderer 身体",
-			ShiftLockTitle = "🔒 Shift Lock 自瞄与锁定视角",
-			ShiftLockDesc = "将视角锁定朝向 Murderer 的 HRP",
-			EmoteSelectTitle = "🎭 选择动作",
-			EmoteLoopTitle = "🔁 循环动作",
-			EmoteLoopDesc = "持续循环播放动作直到停止",
-			PlayEmoteBtn = "▶️ 播放动作 (FE)",
-			StopEmoteBtn = "⏹️ 停止动作",
-			SelectLangTitle = "🌐 选择语言",
-			ApplyLangBtn = "✅ 应用语言",
-			FlingSpinTitle = "💥 甩飞旋转 (直立·目标后方约1.9 studs)",
-			FlingSpinDesc = "保持直立、快速旋转并跟随目标后方约1.9 studs",
-			AutoFlingSheriffTitle = "🔫 自动甩飞 Sheriff",
-			AutoFlingSheriffDesc = "保持直立、快速旋转并跟随 Sheriff 后方约1.9 studs",
-			AutoFlingMurderTitle = "🔪 自动甩飞 Murderer",
-			AutoFlingMurderDesc = "保持直立、快速旋转并跟随 Murderer 后方约1.9 studs",
-			AcBypassTitle = "🛡️ 反作弊绕过",
-			AcBypassDesc = "阻止本地踢出/封禁、常见反作弊远程与异常速度",
-			AntiFlingTitle = "🛡️ 防甩飞",
-			AntiSpinTitle = "🌀 防旋转",
-			CopyCFrameBtn = "📋 复制角色 CFrame",
-			CloseScriptBtn = "❌ 关闭并停止脚本",
-			ShootBtnText = "🔫 射击 MURDER",
-			LangAppliedMsg = "语言已切换为: "
-		},
-		["Taiwan"] = {
-			FarmTab = "🪙 刷幣與視覺",
-			CombatTab = "🎯 戰鬥與自瞄",
-			EmotesTab = "🎭 動作 (FE)",
-			LanguageTab = "🌐 語言",
-			ToolsTab = "🛡️ 整蠱與安全",
-			AutoCoinsV1Title = "🪙 自動刷幣 V1 (上限40)",
-			AutoCoinsV1Desc = "達到40硬幣後自動停止並返回起點",
-			AutoCoinsV2Title = "💰 自動刷幣 V2",
-			AutoCoinsV2Desc = "搭配 Safe Spot 自動收集硬幣",
-			MethodV1Title = "🍬 方式 V1",
-			ModeV1Title = "👻 模式 V1",
-			RoleEspTitle = "👁️ 身分透視 ESP",
-			RoleEspDesc = "顯示 Murderer、Sheriff 與 Innocent",
-			GunDropEspTitle = "🔫 掉落槍械 ESP",
-			GunDropEspDesc = "追蹤掉落槍械位置與 GUN DROP IS HERE 標籤",
-			AutoTpGunTitle = "⚡ 自動傳送撿槍 (間隔1.1秒)",
-			AutoTpGunDesc = "自動傳送拾取掉落槍械後返回",
-			SilentAimTitle = "🎯 靜默自瞄 (跨房間瞄準 Murderer 身體)",
-			SilentAimDesc = "顯示 Sheriff 開槍按鈕並將瞄準投影至 Murderer 身體",
-			ShiftLockTitle = "🔒 Shift Lock 自瞄與鎖定視角",
-			ShiftLockDesc = "將視角鎖定朝向 Murderer 的 HRP",
-			EmoteSelectTitle = "🎭 選擇動作",
-			EmoteLoopTitle = "🔁 循環動作",
-			EmoteLoopDesc = "持續循環播放動作直到停止",
-			PlayEmoteBtn = "▶️ 播放動作 (FE)",
-			StopEmoteBtn = "⏹️ 停止動作",
-			SelectLangTitle = "🌐 選擇語言",
-			ApplyLangBtn = "✅ 套用語言",
-			FlingSpinTitle = "💥 甩飛旋轉 (直立·目標後方約1.9 studs)",
-			FlingSpinDesc = "保持直立、快速旋轉並跟隨目標後方約1.9 studs",
-			AutoFlingSheriffTitle = "🔫 自動甩飛 Sheriff",
-			AutoFlingSheriffDesc = "保持直立、快速旋轉並跟隨 Sheriff 後方約1.9 studs",
-			AutoFlingMurderTitle = "🔪 自動甩飛 Murderer",
-			AutoFlingMurderDesc = "保持直立、快速旋轉並跟隨 Murderer 後方約1.9 studs",
-			AcBypassTitle = "🛡️ 反作弊繞過",
-			AcBypassDesc = "阻止本地踢出/封鎖、常見反作弊遠端與異常速度",
-			AntiFlingTitle = "🛡️ 防甩飛",
-			AntiSpinTitle = "🌀 防旋轉",
-			CopyCFrameBtn = "📋 複製角色 CFrame",
-			CloseScriptBtn = "❌ 關閉並停止腳本",
-			ShootBtnText = "🔫 射擊 MURDER",
-			LangAppliedMsg = "語言已切換為: "
-		}
-	}
-
-	local function GetLangPack(langName)
-		return Translations[langName] or Translations["Indonesia"]
-	end
-
 	local State = {
 		AutoCoinsV1 = false,
 		AutoCoinsV2 = false,
@@ -656,7 +140,6 @@ local function loadMainHub()
 		AntiSpinEnabled = false,
 		SelectedEmote = "Wave",
 		EmoteLoopEnabled = true,
-		SelectedLanguage = "Indonesia",
 		TargetPlayerName = "",
 		ScriptRunning = true
 	}
@@ -668,20 +151,6 @@ local function loadMainHub()
 	local isCameraLocked = false
 	local activeEmoteTrack = nil
 	local flingSpinAngle = 0
-	local UiRefs = { Tabs = {}, Elements = {} }
-
-	local function SetElementText(elem, titleText, descText)
-		if not elem then return end
-		if titleText then
-			pcall(function() if elem.SetTitle then elem:SetTitle(titleText) end end)
-			pcall(function() if elem.Update then elem:Update({ Title = titleText, Desc = descText }) end end)
-			pcall(function() elem.Title = titleText end)
-		end
-		if descText then
-			pcall(function() if elem.SetDesc then elem:SetDesc(descText) end end)
-			pcall(function() elem.Desc = descText end)
-		end
-	end
 
 	local function NotifyHub(titleText, contentText)
 		pcall(function()
@@ -1101,7 +570,6 @@ local function loadMainHub()
 	-- ==========================================
 	local ShootGui = nil
 	local ShootButtonFrame = nil
-	local ShootButtonLabel = nil
 
 	local function CreateSmallShootGui()
 		local parentGui = GetUiParent()
@@ -1142,7 +610,7 @@ local function loadMainHub()
 		btn.Name = "ShootBtn"
 		btn.Size = UDim2.fromScale(1, 1)
 		btn.BackgroundTransparency = 1
-		btn.Text = GetLangPack(State.SelectedLanguage).ShootBtnText
+		btn.Text = "🔫 TEMBAK MURDER"
 		btn.TextColor3 = Color3.fromRGB(255, 255, 255)
 		btn.TextSize = 13
 		btn.Font = Enum.Font.GothamBold
@@ -1153,7 +621,6 @@ local function loadMainHub()
 		end)
 
 		ShootButtonFrame = frame
-		ShootButtonLabel = btn
 		return screenGui
 	end
 
@@ -1423,16 +890,7 @@ local function loadMainHub()
 	local FarmTab = SafeTab("🪙 Farm & Visual", "coins")
 	local CombatTab = SafeTab("🎯 Combat & Aimbot", "crosshair")
 	local EmotesTab = SafeTab("🎭 Emotes (FE)", "smile")
-	local LanguageTab = SafeTab("🌐 Bahasa", "globe")
 	local ToolsTab = SafeTab("🛡️ Troll & Keamanan", "shield")
-
-	UiRefs.Tabs = {
-		Farm = FarmTab,
-		Combat = CombatTab,
-		Emotes = EmotesTab,
-		Language = LanguageTab,
-		Tools = ToolsTab
-	}
 
 	local function AddToggle(tab, opts)
 		local ok, elem = pcall(function()
@@ -1483,7 +941,7 @@ local function loadMainHub()
 		end
 	})
 
-	local AutoCoinsV2Toggle = AddToggle(FarmTab, {
+	AddToggle(FarmTab, {
 		Title = "💰 Auto Coins V2",
 		Desc = "Mengumpulkan koin dengan Safe Spot",
 		Value = false,
@@ -1499,7 +957,7 @@ local function loadMainHub()
 		end
 	})
 
-	local MethodV1Dropdown = AddDropdown(FarmTab, {
+	AddDropdown(FarmTab, {
 		Title = "🍬 Metode V1",
 		Values = {"Tween", "Teleport"},
 		Value = "Tween",
@@ -1508,7 +966,7 @@ local function loadMainHub()
 		end
 	})
 
-	local ModeV1Dropdown = AddDropdown(FarmTab, {
+	AddDropdown(FarmTab, {
 		Title = "👻 Mode V1",
 		Values = {"Normal", "Underground"},
 		Value = "Normal",
@@ -1517,7 +975,7 @@ local function loadMainHub()
 		end
 	})
 
-	local RoleEspToggle = AddToggle(FarmTab, {
+	AddToggle(FarmTab, {
 		Title = "👁️ ESP Peran",
 		Desc = "Menampilkan Murderer, Sheriff, dan Innocent",
 		Value = false,
@@ -1534,7 +992,7 @@ local function loadMainHub()
 		end
 	})
 
-	local GunDropEspToggle = AddToggle(FarmTab, {
+	AddToggle(FarmTab, {
 		Title = "🔫 ESP Gun Drop",
 		Desc = "Melacak posisi Gun Drop & label GUN DROP IS HERE",
 		Value = false,
@@ -1546,7 +1004,7 @@ local function loadMainHub()
 		end
 	})
 
-	local AutoTpGunToggle = AddToggle(FarmTab, {
+	AddToggle(FarmTab, {
 		Title = "⚡ Auto Teleport Gun Drop (Jeda 1,1 Detik)",
 		Desc = "Otomatis mengambil gun yang jatuh lalu kembali",
 		Value = false,
@@ -1555,7 +1013,7 @@ local function loadMainHub()
 		end
 	})
 
-	local SilentAimToggle = AddToggle(CombatTab, {
+	AddToggle(CombatTab, {
 		Title = "🎯 Silent Aim (Lintas Ruangan ke Badan Murderer)",
 		Desc = "Menampilkan tombol tembak Sheriff & mengarah ke badan Murderer",
 		Value = false,
@@ -1567,7 +1025,7 @@ local function loadMainHub()
 		end
 	})
 
-	local ShiftLockToggle = AddToggle(CombatTab, {
+	AddToggle(CombatTab, {
 		Title = "🔒 Shift Lock Aim & Kunci Kamera",
 		Desc = "Mengunci arah kamera ke HRP Murderer",
 		Value = false,
@@ -1576,7 +1034,7 @@ local function loadMainHub()
 		end
 	})
 
-	local EmoteSelectDropdown = AddDropdown(EmotesTab, {
+	AddDropdown(EmotesTab, {
 		Title = "🎭 Pilih Emote",
 		Values = {"Wave", "Cheer", "Laugh", "Dance 1", "Dance 2", "Dance 3", "Point", "Stadium"},
 		Value = "Wave",
@@ -1588,7 +1046,7 @@ local function loadMainHub()
 		end
 	})
 
-	local EmoteLoopToggle = AddToggle(EmotesTab, {
+	AddToggle(EmotesTab, {
 		Title = "🔁 Ulangi Emote",
 		Desc = "Memutar emote berulang hingga dihentikan",
 		Value = true,
@@ -1600,83 +1058,21 @@ local function loadMainHub()
 		end
 	})
 
-	local PlayEmoteButton = AddButton(EmotesTab, {
+	AddButton(EmotesTab, {
 		Title = "▶️ Mainkan Emote (FE)",
 		Callback = function()
 			PlayFeEmote(State.SelectedEmote, State.EmoteLoopEnabled)
 		end
 	})
 
-	local StopEmoteButton = AddButton(EmotesTab, {
+	AddButton(EmotesTab, {
 		Title = "⏹️ Hentikan Emote",
 		Callback = function()
 			StopCurrentEmote()
 		end
 	})
 
-	local function ApplyLanguageUI(langName)
-		State.SelectedLanguage = langName
-		local pack = GetLangPack(langName)
-
-		for key, tabObj in pairs(UiRefs.Tabs) do
-			local tabTitle = pack[key .. "Tab"]
-			if tabTitle and tabObj then
-				pcall(function() if tabObj.SetTitle then tabObj:SetTitle(tabTitle) end end)
-				pcall(function() tabObj.Title = tabTitle end)
-			end
-		end
-
-		SetElementText(UiRefs.Elements.AutoCoinsV1, pack.AutoCoinsV1Title, pack.AutoCoinsV1Desc)
-		SetElementText(UiRefs.Elements.AutoCoinsV2, pack.AutoCoinsV2Title, pack.AutoCoinsV2Desc)
-		SetElementText(UiRefs.Elements.MethodV1, pack.MethodV1Title, nil)
-		SetElementText(UiRefs.Elements.ModeV1, pack.ModeV1Title, nil)
-		SetElementText(UiRefs.Elements.RoleEsp, pack.RoleEspTitle, pack.RoleEspDesc)
-		SetElementText(UiRefs.Elements.GunDropEsp, pack.GunDropEspTitle, pack.GunDropEspDesc)
-		SetElementText(UiRefs.Elements.AutoTpGun, pack.AutoTpGunTitle, pack.AutoTpGunDesc)
-		SetElementText(UiRefs.Elements.SilentAim, pack.SilentAimTitle, pack.SilentAimDesc)
-		SetElementText(UiRefs.Elements.ShiftLock, pack.ShiftLockTitle, pack.ShiftLockDesc)
-		SetElementText(UiRefs.Elements.EmoteSelect, pack.EmoteSelectTitle, nil)
-		SetElementText(UiRefs.Elements.EmoteLoop, pack.EmoteLoopTitle, pack.EmoteLoopDesc)
-		SetElementText(UiRefs.Elements.PlayEmote, pack.PlayEmoteBtn, nil)
-		SetElementText(UiRefs.Elements.StopEmote, pack.StopEmoteBtn, nil)
-		SetElementText(UiRefs.Elements.SelectLang, pack.SelectLangTitle, nil)
-		SetElementText(UiRefs.Elements.ApplyLang, pack.ApplyLangBtn, nil)
-		SetElementText(UiRefs.Elements.FlingSpin, pack.FlingSpinTitle, pack.FlingSpinDesc)
-		SetElementText(UiRefs.Elements.AutoFlingSheriff, pack.AutoFlingSheriffTitle, pack.AutoFlingSheriffDesc)
-		SetElementText(UiRefs.Elements.AutoFlingMurder, pack.AutoFlingMurderTitle, pack.AutoFlingMurderDesc)
-		SetElementText(UiRefs.Elements.AcBypass, pack.AcBypassTitle, pack.AcBypassDesc)
-		SetElementText(UiRefs.Elements.AntiFling, pack.AntiFlingTitle, nil)
-		SetElementText(UiRefs.Elements.AntiSpin, pack.AntiSpinTitle, nil)
-		SetElementText(UiRefs.Elements.CopyCFrame, pack.CopyCFrameBtn, nil)
-		SetElementText(UiRefs.Elements.CloseScript, pack.CloseScriptBtn, nil)
-
-		if ShootButtonLabel then
-			ShootButtonLabel.Text = pack.ShootBtnText
-		end
-	end
-
-	local SelectLangDropdown = AddDropdown(LanguageTab, {
-		Title = "🌐 Pilih Bahasa",
-		Values = LanguageOptions,
-		Value = "Indonesia",
-		Callback = function(Option)
-			local chosen = typeof(Option) == "table" and Option[1] or Option
-			if chosen then
-				ApplyLanguageUI(chosen)
-			end
-		end
-	})
-
-	local ApplyLangButton = AddButton(LanguageTab, {
-		Title = "✅ Terapkan Bahasa",
-		Callback = function()
-			ApplyLanguageUI(State.SelectedLanguage)
-			local pack = GetLangPack(State.SelectedLanguage)
-			NotifyHub("Pegasus Hub", pack.LangAppliedMsg .. tostring(State.SelectedLanguage))
-		end
-	})
-
-	local FlingSpinToggle = AddToggle(ToolsTab, {
+	AddToggle(ToolsTab, {
 		Title = "💥 Fling Spin (Tegak ~1,9 Studs di Belakang)",
 		Desc = "Tetap tegak lurus, berputar cepat & mengikuti ~1,9 studs di belakang target",
 		Value = false,
@@ -1688,7 +1084,7 @@ local function loadMainHub()
 		end
 	})
 
-	local AutoFlingSheriffToggle = AddToggle(ToolsTab, {
+	AddToggle(ToolsTab, {
 		Title = "🔫 Auto Fling Sheriff",
 		Desc = "Tetap tegak lurus, berputar cepat & mengikuti ~1,9 studs di belakang Sheriff",
 		Value = false,
@@ -1700,7 +1096,7 @@ local function loadMainHub()
 		end
 	})
 
-	local AutoFlingMurderToggle = AddToggle(ToolsTab, {
+	AddToggle(ToolsTab, {
 		Title = "🔪 Auto Fling Murderer",
 		Desc = "Tetap tegak lurus, berputar cepat & mengikuti ~1,9 studs di belakang Murderer",
 		Value = false,
@@ -1712,7 +1108,7 @@ local function loadMainHub()
 		end
 	})
 
-	local AcBypassToggle = AddToggle(ToolsTab, {
+	AddToggle(ToolsTab, {
 		Title = "🛡️ Anti-Cheat Bypasser",
 		Desc = "Memblokir kick/ban lokal, remote anti-cheat umum, & kecepatan tidak wajar",
 		Value = true,
@@ -1721,7 +1117,7 @@ local function loadMainHub()
 		end
 	})
 
-	local AntiFlingToggle = AddToggle(ToolsTab, {
+	AddToggle(ToolsTab, {
 		Title = "🛡️ Anti Fling",
 		Value = false,
 		Callback = function(Value)
@@ -1729,7 +1125,7 @@ local function loadMainHub()
 		end
 	})
 
-	local AntiSpinToggle = AddToggle(ToolsTab, {
+	AddToggle(ToolsTab, {
 		Title = "🌀 Anti Spin",
 		Value = false,
 		Callback = function(Value)
@@ -1737,7 +1133,7 @@ local function loadMainHub()
 		end
 	})
 
-	local CopyCFrameButton = AddButton(ToolsTab, {
+	AddButton(ToolsTab, {
 		Title = "📋 Salin CFrame Karakter",
 		Callback = function()
 			local char = LocalPlayer.Character
@@ -1752,7 +1148,7 @@ local function loadMainHub()
 		end
 	})
 
-	local CloseScriptButton = AddButton(ToolsTab, {
+	AddButton(ToolsTab, {
 		Title = "❌ Tutup & Hentikan Script",
 		Callback = function()
 			State.ScriptRunning = false
@@ -1777,32 +1173,6 @@ local function loadMainHub()
 			pcall(function() Window:Destroy() end)
 		end
 	})
-
-	UiRefs.Elements = {
-		AutoCoinsV1 = AutoCoinsV1Toggle,
-		AutoCoinsV2 = AutoCoinsV2Toggle,
-		MethodV1 = MethodV1Dropdown,
-		ModeV1 = ModeV1Dropdown,
-		RoleEsp = RoleEspToggle,
-		GunDropEsp = GunDropEspToggle,
-		AutoTpGun = AutoTpGunToggle,
-		SilentAim = SilentAimToggle,
-		ShiftLock = ShiftLockToggle,
-		EmoteSelect = EmoteSelectDropdown,
-		EmoteLoop = EmoteLoopToggle,
-		PlayEmote = PlayEmoteButton,
-		StopEmote = StopEmoteButton,
-		SelectLang = SelectLangDropdown,
-		ApplyLang = ApplyLangButton,
-		FlingSpin = FlingSpinToggle,
-		AutoFlingSheriff = AutoFlingSheriffToggle,
-		AutoFlingMurder = AutoFlingMurderToggle,
-		AcBypass = AcBypassToggle,
-		AntiFling = AntiFlingToggle,
-		AntiSpin = AntiSpinToggle,
-		CopyCFrame = CopyCFrameButton,
-		CloseScript = CloseScriptButton
-	}
 
 	-- ==========================================
 	-- BACKGROUND LOOPS
@@ -2114,7 +1484,7 @@ local function createKeyGateGui()
 	overlay.Name = "Overlay"
 	overlay.Size = UDim2.new(1, 0, 1, 0)
 	overlay.BackgroundColor3 = Color3.fromRGB(12, 14, 20)
-	overlay.BackgroundTransparency = 0.08
+	overlay.BackgroundTransparency = 0.25
 	overlay.BorderSizePixel = 0
 	overlay.Parent = screenGui
 
@@ -2122,45 +1492,36 @@ local function createKeyGateGui()
 	card.Name = "Card"
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
 	card.Position = UDim2.new(0.5, 0, 0.5, 0)
-	card.Size = UDim2.new(0.92, 0, 0.86, 0)
+	card.Size = UDim2.fromOffset(330, 210)
 	card.BackgroundColor3 = Color3.fromRGB(22, 26, 36)
 	card.BorderSizePixel = 0
 	card.Parent = overlay
 
 	local cardCorner = Instance.new("UICorner")
-	cardCorner.CornerRadius = UDim.new(0, 16)
+	cardCorner.CornerRadius = UDim.new(0, 12)
 	cardCorner.Parent = card
 
+	local sizeConstraint = Instance.new("UISizeConstraint")
+	sizeConstraint.MaxSize = Vector2.new(350, 225)
+	sizeConstraint.MinSize = Vector2.new(260, 185)
+	sizeConstraint.Parent = card
+
 	local titleLabel = Instance.new("TextLabel")
-	titleLabel.Size = UDim2.new(1, -32, 0, 38)
-	titleLabel.Position = UDim2.new(0, 16, 0, 22)
+	titleLabel.Size = UDim2.new(1, -24, 0, 24)
+	titleLabel.Position = UDim2.new(0, 12, 0, 14)
 	titleLabel.BackgroundTransparency = 1
-	titleLabel.Text = "PEGASUS HUB - KEY SYSTEM"
+	titleLabel.Text = "PEGASUS HUB KEY"
 	titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
 	titleLabel.TextScaled = true
 	titleLabel.Font = Enum.Font.GothamBold
 	titleLabel.Parent = card
 
-	local systemKeyBox = Instance.new("TextLabel")
-	systemKeyBox.Size = UDim2.new(1, -32, 0, 44)
-	systemKeyBox.Position = UDim2.new(0, 16, 0, 74)
-	systemKeyBox.BackgroundColor3 = Color3.fromRGB(32, 38, 52)
-	systemKeyBox.Text = 'Key System: "' .. REQUIRED_KEY .. '"'
-	systemKeyBox.TextColor3 = Color3.fromRGB(120, 220, 160)
-	systemKeyBox.TextScaled = true
-	systemKeyBox.Font = Enum.Font.GothamSemibold
-	systemKeyBox.Parent = card
-
-	local keyBoxCorner = Instance.new("UICorner")
-	keyBoxCorner.CornerRadius = UDim.new(0, 10)
-	keyBoxCorner.Parent = systemKeyBox
-
 	local inputBox = Instance.new("TextBox")
-	inputBox.Size = UDim2.new(1, -32, 0, 48)
-	inputBox.Position = UDim2.new(0, 16, 0, 134)
+	inputBox.Size = UDim2.new(1, -24, 0, 38)
+	inputBox.Position = UDim2.new(0, 12, 0, 48)
 	inputBox.BackgroundColor3 = Color3.fromRGB(16, 19, 27)
-	inputBox.Text = REQUIRED_KEY
-	inputBox.PlaceholderText = "Masukkan key di sini..."
+	inputBox.Text = ""
+	inputBox.PlaceholderText = "Masukkan key..."
 	inputBox.TextColor3 = Color3.fromRGB(255, 255, 255)
 	inputBox.PlaceholderColor3 = Color3.fromRGB(140, 148, 166)
 	inputBox.TextScaled = true
@@ -2169,22 +1530,22 @@ local function createKeyGateGui()
 	inputBox.Parent = card
 
 	local inputCorner = Instance.new("UICorner")
-	inputCorner.CornerRadius = UDim.new(0, 10)
+	inputCorner.CornerRadius = UDim.new(0, 8)
 	inputCorner.Parent = inputBox
 
 	local statusLabel = Instance.new("TextLabel")
-	statusLabel.Size = UDim2.new(1, -32, 0, 32)
-	statusLabel.Position = UDim2.new(0, 16, 0, 192)
+	statusLabel.Size = UDim2.new(1, -24, 0, 36)
+	statusLabel.Position = UDim2.new(0, 12, 0, 94)
 	statusLabel.BackgroundTransparency = 1
-	statusLabel.Text = "Tekan Check Key untuk membuka Pegasus Hub"
+	statusLabel.Text = "Tekan Get Key untuk link"
 	statusLabel.TextColor3 = Color3.fromRGB(200, 208, 224)
 	statusLabel.TextScaled = true
 	statusLabel.Font = Enum.Font.Gotham
 	statusLabel.Parent = card
 
 	local getKeyBtn = Instance.new("TextButton")
-	getKeyBtn.Size = UDim2.new(0.5, -24, 0, 50)
-	getKeyBtn.Position = UDim2.new(0, 16, 1, -72)
+	getKeyBtn.Size = UDim2.new(0.5, -16, 0, 38)
+	getKeyBtn.Position = UDim2.new(0, 12, 1, -50)
 	getKeyBtn.BackgroundColor3 = Color3.fromRGB(52, 86, 156)
 	getKeyBtn.Text = "Get Key"
 	getKeyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -2193,12 +1554,12 @@ local function createKeyGateGui()
 	getKeyBtn.Parent = card
 
 	local getCorner = Instance.new("UICorner")
-	getCorner.CornerRadius = UDim.new(0, 10)
+	getCorner.CornerRadius = UDim.new(0, 8)
 	getCorner.Parent = getKeyBtn
 
 	local checkKeyBtn = Instance.new("TextButton")
-	checkKeyBtn.Size = UDim2.new(0.5, -24, 0, 50)
-	checkKeyBtn.Position = UDim2.new(0.5, 8, 1, -72)
+	checkKeyBtn.Size = UDim2.new(0.5, -16, 0, 38)
+	checkKeyBtn.Position = UDim2.new(0.5, 4, 1, -50)
 	checkKeyBtn.BackgroundColor3 = Color3.fromRGB(42, 148, 92)
 	checkKeyBtn.Text = "Check Key"
 	checkKeyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -2207,31 +1568,27 @@ local function createKeyGateGui()
 	checkKeyBtn.Parent = card
 
 	local checkCorner = Instance.new("UICorner")
-	checkCorner.CornerRadius = UDim.new(0, 10)
+	checkCorner.CornerRadius = UDim.new(0, 8)
 	checkCorner.Parent = checkKeyBtn
 
 	getKeyBtn.MouseButton1Click:Connect(function()
-		pcall(function()
-			if setclipboard then
-				setclipboard(GET_KEY_URL)
-			end
-		end)
-		inputBox.Text = REQUIRED_KEY
-		statusLabel.TextColor3 = Color3.fromRGB(130, 195, 255)
-		statusLabel.Text = 'Link disalin! Key aktif: "' .. REQUIRED_KEY .. '"'
+		local urlTarget = tostring(GET_KEY_URL)
+		copyToClipboardSafe(urlTarget)
+		statusLabel.TextColor3 = Color3.fromRGB(255, 210, 90)
+		statusLabel.Text = "Link: " .. urlTarget
 	end)
 
 	checkKeyBtn.MouseButton1Click:Connect(function()
 		local entered = string.gsub(inputBox.Text or "", "^%s*(.-)%s*$", "%1")
 		if entered == REQUIRED_KEY then
 			statusLabel.TextColor3 = Color3.fromRGB(120, 220, 160)
-			statusLabel.Text = "Key benar! Membuka script..."
+			statusLabel.Text = "Key benar! Membuka..."
 			task.wait(0.25)
 			screenGui:Destroy()
 			loadMainHub()
 		else
 			statusLabel.TextColor3 = Color3.fromRGB(255, 105, 105)
-			statusLabel.Text = 'Key salah! Gunakan "' .. REQUIRED_KEY .. '"'
+			statusLabel.Text = "Key salah!"
 		end
 	end)
 end
